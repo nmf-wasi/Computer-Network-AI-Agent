@@ -27,7 +27,7 @@ llm = (
     .bind_tools(tools)
     .bind(
         response_mime_type="application/json",
-        response_json_schemas=AskResponse.model_json_schema(),
+        response_json_schema=AskResponse.model_json_schema(),
     )
 )
 
