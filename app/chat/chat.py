@@ -3,6 +3,7 @@ from langgraph.graph import StateGraph, MessagesState, START
 from langgraph.prebuilt import ToolNode, tools_condition
 from app.tools.tools import add, multiply
 from app.db.chroma import search_notes
+from app.schemas.chat import AskResponse
 from dotenv import load_dotenv
 import logging
 import time
@@ -18,7 +19,18 @@ SYSTEM = """You answer questions about user's computer networks notes.
 
 tools = [multiply, add, search_notes]
 
-llm = ChatGoogleGenerativeAI(model=MODEL).bind_tools(tools=tools)
+# llm = ChatGoogleGenerativeAI(model=MODEL).bind_tools(tools=tools)
+# formatter = ChatGoogleGenerativeAI(model=MODEL).with_structured_output(AskResponse)
+# 2 calls is a safer choice, it will ask the llm to do only 1 task per call, however, lets try 1 combined call
+llm = (
+    ChatGoogleGenerativeAI(model=MODEL)
+    .bind_tools(tools)
+    .bind(
+        response_mime_type="application/json",
+        response_json_schemas=AskResponse.model_json_schema(),
+    )
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -39,7 +51,7 @@ builder.add_edge("tools", "model")
 graph = builder.compile()
 
 
-def ask(question: str) -> str:
+def ask(question: str) -> AskResponse:
     logger.info("question: %s", question)
     start = time.perf_counter()
     try:
@@ -51,6 +63,7 @@ def ask(question: str) -> str:
         raise
     for m in result["messages"]:
         for call in getattr(m, "tool_calls", []):
-            logger.info("tool: %s %s", call["name", call["args"]])
+            logger.info("tool: %s %s", call["name"], call["args"])
     logger.info("done in %.2fs", time.perf_counter() - start)
-    return result["messages"][-1].text
+    final = result["messages"][-1].text
+    return AskResponse.model_validate_json(final)
