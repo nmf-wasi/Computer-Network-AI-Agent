@@ -4,3 +4,4 @@ __pycache__/
 chroma_db/
 CN RAG.pdf
 *.db
+logging/
