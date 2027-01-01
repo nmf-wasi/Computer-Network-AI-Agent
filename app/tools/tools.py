@@ -6,4 +6,4 @@ def multiply(a: float, b: float):
 
 def add(a: float, b: float):
     """add 2 numbers"""
-    return a - b
+    return a + b

@@ -21,7 +21,7 @@ def search_notes(question):
     question_vector = resources["model"].encode(question).tolist()
     results = collection.query(query_embeddings=[question_vector], n_results=3)
     pages = []
-    for meta, distance in zip(results["metadatas"][0], results["distance"][0]):
+    for meta, distance in zip(results["metadatas"][0], results["distances"][0]):
         if distance <= CUTOFF and meta["page"] not in pages:
             pages.append(meta["page"])
     return [
