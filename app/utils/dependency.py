@@ -29,9 +29,9 @@ def get_current_user(
     except jwt.InvalidTokenError:
         raise credentials_exception  # bad or expired token: 401
 
-    username = payload["sub"]  # get the username from the token
+    user_id = payload["sub"]  # get the username from the token
     user = db.execute(
-        select(User).where(User.username == username)
+        select(User).where(User.id == int(user_id))
     ).scalar_one_or_none()  # look up the user in the db
 
     if user is None:  # reject if the user doesn't exist

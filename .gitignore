@@ -5,3 +5,4 @@ chroma_db/
 CN RAG.pdf
 *.db
 logging/
+.idea/
