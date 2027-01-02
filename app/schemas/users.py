@@ -1,5 +1,17 @@
-from pydantic import BaseModel, EmailStr, field_validator, ConfigDict
+from pydantic import (
+    BaseModel,
+    EmailStr,
+    field_validator,
+    ConfigDict,
+    Field,
+    AfterValidator,
+)
 from datetime import date
+from typing import Annotated
+
+# reusable types: define the rule once, use it everywhere
+Username = Annotated[str, Field(min_length=3)]
+BirthDate = Annotated[date, AfterValidator(not_in_future)]
 
 
 class UserBase(BaseModel):
@@ -17,20 +29,8 @@ class UserCreate(UserBase):
     """Schema for creating user"""
 
     password: str
-
-    @field_validator("username")
-    @classmethod
-    def validate_username(cls, username: str) -> str:
-        if len(username) < 3:
-            raise ValueError("Username must be at least 3 characters!")
-        return username
-
-    @field_validator("birth_date")
-    @classmethod
-    def validate_birth_date(cls, birth_date: date) -> date | None:
-        if birth_date and birth_date > date.today():
-            raise ValueError("Time travellers arent't allowed!")
-        return birth_date
+    username: Username
+    birth_date: BirthDate | None = None
 
 
 class UserResponse(UserBase):
@@ -45,21 +45,15 @@ class UserUpdate(BaseModel):
 
     first_name: str | None = None
     last_name: str | None = None
-    username: str | None = None
-    birth_date: str | None = None
+    username: Username | None = None
+    birth_date: BirthDate | None = None
     phone_number: str | None = None
+    email: EmailStr
 
-    @field_validator("username")
+    # these can be left out, but can't be set to null
+    @field_validator("username", "email")
     @classmethod
-    def validate_username(cls, username: str) -> str:
-        if len(username) < 3:
-            raise ValueError("Username must be at least 3 characters!")
-        return username
-
-    @field_validator("birth_date")
-    @classmethod
-    def validate_birthdate(cls, birth_date: date) -> date | None:
-        if birth_date and birth_date > date.today():
-            raise ValueError("Future dates aren't allowed!")
-        return birth_date
-
+    def not_null(cls, value):
+        if value is None:
+            raise ValueError("This field can't be null")
+        return value

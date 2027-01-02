@@ -1,3 +1,4 @@
+import jwt
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, status, Depends
 from fastapi.security import OAuth2PasswordRequestForm
@@ -10,6 +11,7 @@ from app.schemas.users import UserCreate, UserResponse, UserUpdate
 from app.schemas.login import LoginResponse, RefreshRequest
 from app.security.password import hash_password, verify_password
 from app.security.tokens import decode_token, create_access_token, create_refresh_token
+from app.utils.dependency import get_current_user, require_role
 
 router = APIRouter()
 
@@ -55,9 +57,9 @@ def login(
     ).scalar_one_or_none()
     if not user:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User does not exist!",
-        )
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Check username or password and try again!",
+        ) # don't tell which usernames exists and which doesn't
 
     verified = verify_password(user_data.password, user.hashed_password)
     if not verified:
@@ -70,8 +72,8 @@ def login(
     db.commit()
     db.refresh(user)
 
-    access_token = create_access_token({"sub": user.username})
-    refresh_token = create_refresh_token({"sub": user.username})
+    access_token = create_access_token({"sub": str(user.id)})
+    refresh_token = create_refresh_token({"sub": str(user.id)})
     return {
         "access_token": access_token,
         "refresh_token": refresh_token,
@@ -88,36 +90,23 @@ def me(current_user: User = Depends(get_current_user)):
 def refresh_access_token(request: RefreshRequest, db: Session = Depends(get_db)):
     """take the old refresh token, check if the user exists from payload and return new access and refresh tokens"""
     try:
-        # find the username from payload and find user with it
-        payload = decode_token(request.refresh_token)
-        if payload.get("type") != "refresh":
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid Refresh Token!",
-            )
-        username: str | None = payload.get("sub")
-        if username is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid Refresh Token!",
-            )
-    except JWTError:
+        # find the user with user id, and user id is at the JWT's sub part -> decode the jwt
+        payload = decode_token(request.refresh_token, expected_type="refresh")
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Refresh Token!",
+        )
+    # find the user with user id, and user id is at the JWT's sub part
+    user = db.get(User, int(payload["sub"]))
+    if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid Refresh Token!",
         )
 
-    user = db.execute(
-        select(User).where(User.username == username)
-    ).scalar_one_or_none()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User Not Found!",
-        )
-
-    new_access_token = create_access_token({"sub": username})
-    new_refresh_token = create_refresh_token({"sub": username})
+    new_access_token = create_access_token({"sub": str(user.id)})
+    new_refresh_token = create_refresh_token({"sub": str(user.id)})
 
     return {
         "access_token": new_access_token,
@@ -127,6 +116,7 @@ def refresh_access_token(request: RefreshRequest, db: Session = Depends(get_db))
 
 @router.get("/{user_id}", response_model=UserResponse)
 def get_user(user_id: int, db: Session = Depends(get_db)):
+    ## TODO : kept public for easier testing, when deployed, make it only for admins or moderators"""
     user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
     if not user:
         raise HTTPException(
