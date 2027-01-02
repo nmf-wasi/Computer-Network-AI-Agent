@@ -9,6 +9,13 @@ from pydantic import (
 from datetime import date
 from typing import Annotated
 
+
+def not_in_future(value: date) -> date:
+    if value > date.today():
+        raise ValueError("Birth date can't be in the future!")
+    return value
+
+
 # reusable types: define the rule once, use it everywhere
 Username = Annotated[str, Field(min_length=3)]
 BirthDate = Annotated[date, AfterValidator(not_in_future)]
