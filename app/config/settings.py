@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     REDIS_HOST: str = "localhost"
-    TEST_DATABASE_URL: str
+    TEST_DATABASE_URL: str | None = None
 
 
 settings = Settings()

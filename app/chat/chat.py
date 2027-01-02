@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 def call_model(state: MessagesState):
     """Create a message and send the message with system instruction"""
-    messages = ["system", SYSTEM] + state["messages"]
+    messages = [("system", SYSTEM)] + state["messages"]
     return {"messages": [llm.invoke(messages)]}
 
 

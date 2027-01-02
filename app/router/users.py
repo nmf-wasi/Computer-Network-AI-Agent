@@ -115,7 +115,11 @@ def refresh_access_token(request: RefreshRequest, db: Session = Depends(get_db))
 
 
 @router.get("/{user_id}", response_model=UserResponse)
-def get_user(user_id: int, db: Session = Depends(get_db)):
+def get_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+):
     ## TODO : kept public for easier testing, when deployed, make it only for admins or moderators"""
     user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
     if not user:

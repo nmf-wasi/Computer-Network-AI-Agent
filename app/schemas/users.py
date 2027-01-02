@@ -55,7 +55,7 @@ class UserUpdate(BaseModel):
     username: Username | None = None
     birth_date: BirthDate | None = None
     phone_number: str | None = None
-    email: EmailStr
+    email: EmailStr|None=None
 
     # these can be left out, but can't be set to null
     @field_validator("username", "email")
