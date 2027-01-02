@@ -6,8 +6,10 @@ class AskRequest(BaseModel):
 
 
 class AskResponse(BaseModel):
-    answer:str|None=None
-    from_notes:bool=Field(description="true only if the whole answer cae from the notes")
-    pages:list[int]=Field(description="page numbers cited in the answer, empty if none")
-
-    
+    answer: str | None = None
+    from_notes: bool = Field(
+        description="true only if the whole answer cae from the notes"
+    )
+    pages: list[int] = Field(
+        description="page numbers cited in the answer, empty if none"
+    )
