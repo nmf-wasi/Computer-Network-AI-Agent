@@ -20,7 +20,7 @@ def create_access_token(data: dict) -> str:
 def create_refresh_token(data: dict) -> str:
     """Create refresh token"""
     return _create_token(
-        data, "refresh", timedelta(days=settings.REFRESH_TOKEN_EXPIRE_MINUTE)
+        data, "refresh", timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     )
 
 

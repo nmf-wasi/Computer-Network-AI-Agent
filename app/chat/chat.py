@@ -1,7 +1,7 @@
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import StateGraph, MessagesState, START
 from langgraph.prebuilt import ToolNode, tools_condition
-from app.tools.tools import add, multiply
+from app.agent.tools import add, multiply
 from app.db.chroma import search_notes
 from app.schemas.chat import AskResponse
 from dotenv import load_dotenv

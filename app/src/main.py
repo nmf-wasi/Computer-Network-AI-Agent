@@ -1,24 +1,15 @@
-import logging
-from pathlib import Path
-from fastapi import FastAPI
 from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends
+from app.middleware.logging import setup_logging
 from app.schemas.chat import AskRequest, AskResponse
 from app.chat.chat import ask
 from app.db.chroma import load_resources
+from app.middleware.errors import global_exception_handler
+from app.models.users import User
+from app.utils.dependency import get_current_user
+from app.router import users
 
-LOG_DIR = Path(__file__).resolve().parents[1] / "logging"
-LOG_DIR.mkdir(exist_ok=True)
-
-LOG_FILE = LOG_DIR / "app.log"
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    handlers=[
-        logging.FileHandler(LOG_FILE, encoding="utf-8"),
-    ],
-    force=True,
-)
+setup_logging()
 
 
 @asynccontextmanager
@@ -28,6 +19,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.add_exception_handler(Exception, global_exception_handler)
 
 
 @app.get("/")
@@ -36,5 +28,10 @@ def home():
 
 
 @app.post("/ask", response_model=AskResponse)
-def ask_question(question_asked: AskRequest):
+def ask_question(
+    question_asked: AskRequest, current_user: User = Depends(get_current_user)
+):
     return ask(question=question_asked.question)
+
+
+app.include_router(users.router, prefix="/api/users", tags=["users"])

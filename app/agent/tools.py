@@ -1,4 +1,3 @@
-
 def multiply(a: float, b: float):
     """multiply 2 numbers"""
     return a * b
