@@ -5,6 +5,7 @@ from app.schemas.chat import AskRequest, AskResponse
 from app.chat.chat import ask
 from app.db.chroma import load_resources
 from app.middleware.errors import global_exception_handler
+from app.middleware.rate_limitter import rate_limitter
 from app.models.users import User
 from app.utils.dependency import get_current_user
 from app.router import users
@@ -20,6 +21,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.add_exception_handler(Exception, global_exception_handler)
+app.middleware("http")(rate_limitter)
 
 
 @app.get("/")
