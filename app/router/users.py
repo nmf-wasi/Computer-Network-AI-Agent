@@ -59,7 +59,7 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Check username or password and try again!",
-        ) # don't tell which usernames exists and which doesn't
+        )  # don't tell which usernames exists and which doesn't
 
     verified = verify_password(user_data.password, user.hashed_password)
     if not verified:

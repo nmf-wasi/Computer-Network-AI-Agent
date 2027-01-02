@@ -32,6 +32,6 @@ def decode_token(token: str, expected_type: str = "access") -> dict:
         algorithms=[settings.ALGORITHM],
         options={"require": ["exp", "sub", "type"]},
     )
-    if payload["type"]!=expected_type:
+    if payload["type"] != expected_type:
         raise jwt.InvalidTokenError("wrong token type!")
     return payload
